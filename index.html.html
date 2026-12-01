@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="게임 이름">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D졌DAY | 우리 반의 모든 날을 한눈에!</title>
+<style>
+:root{--blue:#477df0;--navy:#24365d;--pale:#f4f7ff;--line:#e5ebf7;--muted:#8995ad}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--navy);font-family:Arial,"Malgun Gothic",sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1200px;margin:28px auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.brand{font-size:30px;font-weight:900;color:var(--blue);letter-spacing:-1px}
+.tagline{color:var(--muted);margin-top:4px;font-size:14px}
+.primary{border:0;border-radius:12px;background:var(--blue);color:white;padding:12px 18px;font-weight:700;box-shadow:0 5px 14px #477df033}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+.panel{background:white;border-radius:24px;padding:22px;box-shadow:0 12px 35px #526ca51a;min-width:0}
+.monthbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.monthbar h2{font-size:23px;margin:0}
+.month-actions{display:flex;gap:8px}
+.smallbtn{border:0;background:#eef3ff;color:var(--blue);border-radius:10px;padding:9px 12px}
+.week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.week div{text-align:center;color:var(--muted);font-size:13px;padding:8px 0}
+.day{border:1px solid var(--line);border-radius:14px;min-height:112px;padding:7px 6px;overflow:hidden;background:#fff}
+.day.muted{opacity:.38}
+.day.today{border:2px solid var(--blue);background:#f8faff}
+.num{font-weight:700;font-size:13px;margin-bottom:6px}
+.event{display:block;width:100%;border:0;border-radius:7px;padding:5px 6px;margin:3px 0;text-align:left;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#e8f1ff;color:#2866cb}
+.event.class{background:#e4f8f2;color:#218b72}
+.event.birthday{background:#fff0f5;color:#d34d7c}
+.event.etc{background:#fff4df;color:#9b6a16}
+.event.exam{background:#eef1ff;color:#4c63c8}
+.side h3{margin:0 0 14px;font-size:18px}
+.upcoming{display:flex;flex-direction:column;gap:8px}
+.upcoming button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px;text-align:left;color:var(--navy)}
+.upcoming strong{display:block;margin-bottom:4px}
+.mutedtxt{color:var(--muted);font-size:12px}
+.modal{display:none;position:fixed;inset:0;background:#14234488;z-index:5;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.box{background:#fff;border-radius:20px;padding:22px;width:min(540px,100%);max-height:92vh;overflow:auto}
+.box h2{margin:0 0 18px}
+.close{float:right;border:0;background:#eef2fa;padding:9px 12px;border-radius:10px}
+label{display:block;margin:13px 0 6px;font-weight:600}
+input,select,textarea{width:100%;padding:12px;border:1px solid #dfe6f3;border-radius:10px;background:#fff;color:var(--navy)}
+textarea{min-height:82px;resize:vertical}
+.actions{display:flex;gap:8px;margin-top:18px}
+.actions button{flex:1}
+.secondary{border:1px solid var(--line);background:white;color:var(--navy);border-radius:12px;padding:12px}
+.detailrow{padding:12px 0;border-bottom:1px solid var(--line)}
+.detailrow small{display:block;color:var(--muted);margin-bottom:5px}
+.tip{background:#fff9e8;border-radius:12px;padding:13px;margin-top:14px;line-height:1.75;white-space:pre-line}
+.empty{color:var(--muted);font-size:13px;line-height:1.6}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{order:2}.day{min-height:88px}.panel{padding:14px}.wrap{padding:0 10px}.event{font-size:10px;padding:4px}}
+@media(max-width:480px){.day{min-height:74px;padding:5px 3px}.week,.days{gap:3px}.num{font-size:11px}.event{font-size:9px;padding:3px}.brand{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><div class="brand">🗓️ D졌DAY</div><div class="tagline">우리 반의 모든 날을 한눈에!</div></div>
+  <button class="primary" id="addBtn">＋ 일정 추가</button>
+</header>
+<div class="layout">
+  <main class="panel">
+    <div class="monthbar">
+      <h2 id="monthTitle"></h2>
+      <div class="month-actions"><button class="smallbtn" id="prev">‹</button><button class="smallbtn" id="next">›</button></div>
+    </div>
+    <div class="week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+    <div class="days" id="calendar"></div>
+  </main>
+  <aside class="panel side">
+    <h3>다가오는 우리 반 일정 ✨</h3>
+    <div class="upcoming" id="upcoming"></div>
+    <p class="mutedtxt" style="margin-top:16px">일정을 누르면 제출기한, 제출방법, 내용과 AI 꿀팁을 확인할 수 있어요.</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
+      <button class="smallbtn" data-filter="all">전체</button><button class="smallbtn" data-filter="exam">수행평가</button><button class="smallbtn" data-filter="birthday">생일</button><button class="smallbtn" data-filter="class">학급 일정</button><button class="smallbtn" data-filter="etc">기타</button>
+    </div>
+  </aside>
+</div>
+</div>
+
+<div class="modal" id="editModal">
+ <form class="box" id="eventForm">
+  <button type="button" class="close" data-close="editModal">닫기 ✕</button>
+  <h2 id="formHeading">일정 추가</h2>
+  <label for="eventName">일정 이름</label><input id="eventName" required maxlength="60" placeholder="예: 과학 수행평가 / 민지 생일">
+  <label for="eventDate">날짜</label><input id="eventDate" type="date" required>
+  <label for="eventType">종류</label><select id="eventType"><option value="exam">수행평가</option><option value="class">학급 일정</option><option value="birthday">생일</option><option value="etc">기타</option></select>
+  <label for="deadline">제출기한</label><input id="deadline" placeholder="예: 23:59 / 종례 시간">
+  <label for="method">제출방법</label><input id="method" placeholder="예: 클래스룸">
+  <label for="content">내용</label><textarea id="content" placeholder="준비물, 자세한 내용"></textarea>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px">
+    <label for="advice" style="margin:0">AI 꿀팁</label>
+    <button class="smallbtn" type="button" id="makeTip">꿀팁 자동 작성</button>
+  </div>
+  <textarea id="advice" placeholder="자동 작성 버튼을 누르거나 직접 팁을 적어 보세요"></textarea>
+  <p class="mutedtxt">※ 자동 작성은 일정 정보를 바탕으로 앱 안에서 만드는 준비 팁이며, 실시간 ChatGPT 연결은 아닙니다.</p>
+  <div class="actions"><button class="primary" type="submit">저장하기</button><button class="secondary" type="button" data-close="editModal">취소</button></div>
+ </form>
+</div>
+<div class="modal" id="detailModal">
+ <div class="box">
+  <button type="button" class="close" data-close="detailModal">닫기 ✕</button>
+  <h2 id="detailTitle"></h2><div class="mutedtxt" id="detailDate"></div>
+  <div id="detailFields"></div><div class="tip"><strong>✨ AI 꿀팁</strong><p id="detailTip" style="margin-bottom:0"></p></div>
+  <div class="actions"><button class="primary" id="editEvent">수정하기</button><button class="secondary" id="deleteEvent">삭제하기</button></div>
+ </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const today=new Date(); let shown=new Date(today.getFullYear(),today.getMonth(),1), filter='all', editingId=null, selectedId=null;
+const storageKey='djjday_events_v1';
+let events=[];
+const normalizeEvent = (item, index=0) => {
+  const e = item && typeof item === 'object' ? item : {};
+  const rawName = e.name ?? e.title ?? e.eventName ?? e.eventTitle ?? e.subject ?? e.label ?? '';
+  const rawDate = e.date ?? e.eventDate ?? e.day ?? '';
+  const type = ['exam','class','birthday','etc'].includes(e.type) ? e.type :
+    (e.category === 'birthday' ? 'birthday' : e.category === 'class' ? 'class' : e.category === 'exam' ? 'exam' : 'etc');
+  return {
+    id: String(e.id ?? `migrated_${index}_${Date.now()}`),
+    name: String(rawName).trim() || '이름 없는 일정',
+    date: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(rawDate)) ? String(rawDate) : '',
+    type,
+    deadline: String(e.deadline ?? e.dueDate ?? e.time ?? ''),
+    method: String(e.method ?? e.submitMethod ?? e.submissionMethod ?? ''),
+    content: String(e.content ?? e.description ?? e.materials ?? ''),
+    tip: String(e.tip ?? e.advice ?? e.aiTip ?? e.hint ?? '')
+  };
+};
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  events = Array.isArray(stored) ? stored.map(normalizeEvent).filter(e => e.date) : [];
+  localStorage.setItem(storageKey, JSON.stringify(events));
+} catch(err) {
+  console.warn('저장된 일정을 읽지 못했습니다.', err);
+  events = [];
+}
+const pad=n=>String(n).padStart(2,'0');
+const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const typeName={exam:'수행평가',class:'학급 일정',birthday:'생일',etc:'기타'};
+function save(){
+  try { localStorage.setItem(storageKey, JSON.stringify(events)); }
+  catch(err) { console.warn('브라우저 저장소를 사용할 수 없습니다.', err); }
+}
+function visible(e){return filter==='all'||e.type===filter}
+function render(){
+ $('monthTitle').textContent=`${shown.getFullYear()}년 ${shown.getMonth()+1}월`;
+ const first=new Date(shown.getFullYear(),shown.getMonth(),1), start=new Date(first);start.setDate(1-first.getDay());
+ let out='';
+ for(let i=0;i<42;i++){
+  const d=new Date(start);d.setDate(start.getDate()+i);const key=dateKey(d);
+  const list=events.filter(e=>e.date===key&&visible(e));
+  out+=`<div class="day ${d.getMonth()!==shown.getMonth()?'muted':''} ${key===dateKey(today)?'today':''}"><div class="num">${d.getDate()}</div>${list.map(e=>`<button class="event ${e.type}" data-event="${e.id}" title="${esc(e.name || '이름 없는 일정')}">${esc(e.name || '이름 없는 일정')}</button>`).join('')}</div>`;
+ }
+ $('calendar').innerHTML=out;
+ $('upcoming').innerHTML=events.filter(e=>e.date>=dateKey(today)&&visible(e)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8).map(e=>`<button data-event="${e.id}"><strong>${esc(e.name || '이름 없는 일정')}</strong><span class="mutedtxt">${e.date} · ${typeName[e.type]||'기타'}</span></button>`).join('')||'<div class="empty">아직 다가오는 일정이 없어요.<br>＋ 일정 추가를 눌러 일정을 만들어 보세요!</div>';
+}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openForm(e=null){
+ editingId=e?.id??null;$('formHeading').textContent=e?'일정 수정':'일정 추가';
+ $('eventName').value=e?.name||'';$('eventDate').value=e?.date||dateKey(shown);$('eventType').value=e?.type||'exam';
+ $('deadline').value=e?.deadline||'';$('method').value=e?.method||'';$('content').value=e?.content||'';$('advice').value=e?.tip||'';
+ $('editModal').classList.add('open');
+}
+function detail(id){
+ const e=events.find(x=>x.id===id);if(!e)return;selectedId=id;
+ $('detailTitle').textContent=e.name;$('detailDate').textContent=`${e.date} · ${typeName[e.type]||'기타'}`;
+ const rows=[['제출기한 / 시간',e.deadline],['제출 방법',e.method],['내용 / 준비물',e.content]];
+ $('detailFields').innerHTML=rows.map(([k,v])=>`<div class="detailrow"><small>${k}</small>${esc(v||'입력된 내용이 없어요.')}</div>`).join('');
+ $('detailTip').textContent=e.tip||'일정을 미리 확인하고 차근차근 준비해 보세요.';
+ $('detailModal').classList.add('open');
+}
+
+function makeDetailedTip(){
+ const name=$('eventName').value.trim() || '이번 일정';
+ const type=$('eventType').value;
+ const date=$('eventDate').value;
+ const deadline=$('deadline').value.trim();
+ const method=$('method').value.trim();
+ const content=$('content').value.trim();
+ const text = `${name} ${content}`.toLowerCase();
+ const lines = [];
+ const dateText = date ? `${date}까지` : '평가 날짜를 확인한 뒤';
+
+ if(type==='exam'){
+   // 제목과 상세 내용에서 과목 및 수행평가 유형을 함께 판별해 맞춤형 팁을 구성합니다.
+   const isKorean = /국어|문학|독서|읽기|작문|글쓰기|논술|시|소설|문법|발표문/.test(text);
+   const isWriting = /글쓰기|쓰기|작문|논술|감상문|독후감|서평|보고서|주장문|설명문|시 창작|시쓰기|수필|원고/.test(text);
+   const isSpeaking = /말하기|발표|토론|토의|연설|낭독|역할극|대본/.test(text);
+   const isReading = /독서|읽기|책|작품 분석|소설|시 감상|문학/.test(text);
+   const isGrammar = /문법|품사|형태소|문장 성분|맞춤법|음운/.test(text);
+   const isMath = /수학|수식|계산|도형|함수|방정식|확률|통계/.test(text);
+   const isScience = /과학|실험|탐구|관찰|가설|변인|생물|화학|물리|지구과학/.test(text);
+   const isEnglish = /영어|english|영작|영어 말하기|영어 발표|단어|문장/.test(text);
+   const isHistory = /역사|한국사|세계사|사회|지리|인물|사건/.test(text);
+
+   lines.push(`📌 ${name} 준비 전략`);
+   if(isKorean && isWriting){
+     lines.push('① 주제와 글의 목적부터 한 문장으로 정리해요. 글을 읽을 사람이 누구인지, 무엇을 전달해야 하는지 먼저 정하면 방향이 선명해져요.');
+     lines.push('② 글의 뼈대를 먼저 만들어요: 서론(주제 소개) → 본론(핵심 내용과 근거 2~3개) → 결론(주장이나 느낀 점 정리).');
+     lines.push('③ 본론에는 구체적인 예시나 작품 속 장면, 조사 자료를 넣어 주장을 뒷받침해요. 자료를 그대로 옮기기보다 내 말로 바꿔 설명해요.');
+     lines.push('④ 초안을 쓴 뒤 문단마다 중심 내용이 하나씩 있는지, 문장 사이 연결이 자연스러운지 확인해요.');
+     lines.push('⑤ 마지막에는 맞춤법·띄어쓰기·문장부호를 점검하고, 평가 기준에 나온 필수 요소가 모두 들어갔는지 체크해요.');
+   } else if(isKorean && isSpeaking){
+     lines.push('① 발표 주제를 한 문장으로 요약하고, 듣는 사람이 꼭 기억했으면 하는 핵심 메시지 2~3개를 정해요.');
+     lines.push('② 도입-핵심 내용-마무리 순서로 대본을 구성해요. 첫 문장은 질문이나 짧은 사례로 시작하면 집중시키기 좋아요.');
+     lines.push('③ 대본을 통째로 외우기보다 핵심어 카드로 연습하고, 어려운 표현은 말하기 쉬운 문장으로 바꿔요.');
+     lines.push('④ 실제 발표처럼 시간을 재며 2~3번 연습해요. 말의 속도, 목소리 크기, 시선 처리도 함께 확인해요.');
+     lines.push('⑤ 예상 질문을 2개 정도 만들어 답을 준비하고, 자료를 사용한다면 글자가 잘 보이는지 점검해요.');
+   } else if(isKorean && isReading){
+     lines.push('① 작품의 줄거리만 정리하지 말고 인물·사건·배경과 작품의 중심 주제를 함께 파악해요.');
+     lines.push('② 인상 깊은 문장이나 장면을 2~3개 골라 표시하고, 그 장면이 중요한 이유를 내 말로 설명해요.');
+     lines.push('③ 인물의 행동과 말에서 성격이나 갈등이 어떻게 드러나는지 근거를 찾아요.');
+     lines.push('④ 감상이나 분석을 쓸 때는 ‘내 생각 → 작품 속 근거 → 그렇게 생각한 이유’ 순서로 정리해요.');
+     lines.push('⑤ 작품명과 작가, 핵심 사건을 다시 확인하고 평가 기준에 요구된 항목이 빠지지 않았는지 점검해요.');
+   } else if(isKorean && isGrammar){
+     lines.push('① 개념을 정의만 외우지 말고 예시 단어와 문장에 직접 적용해 봐요.');
+     lines.push('② 헷갈리는 개념은 공통점과 차이점을 표로 비교해요. 예외나 자주 틀리는 사례도 따로 적어 둬요.');
+     lines.push('③ 교과서 예제를 가리고 스스로 분석한 다음, 왜 그렇게 판단했는지 근거를 말로 설명해요.');
+     lines.push('④ 틀린 문제는 정답만 고치지 말고 어떤 기준을 놓쳤는지 한 줄로 기록해요.');
+     lines.push('⑤ 마지막에는 새 예문을 만들어 개념을 제대로 적용할 수 있는지 확인해요.');
+   } else if(isKorean){
+     lines.push('① 평가에서 요구하는 결과물과 평가 기준을 먼저 읽고, 필수 조건에 표시해요.');
+     lines.push('② 교과서와 수업 필기를 바탕으로 핵심 개념·작품·근거를 정리해요.');
+     lines.push('③ 답이나 결과를 만들 때는 내 생각만 쓰기보다 작품이나 수업 내용에서 근거를 찾아 연결해요.');
+     lines.push('④ 완성한 뒤 내용의 정확성, 표현의 자연스러움, 맞춤법을 확인해요.');
+     lines.push('⑤ 평가 기준의 항목을 하나씩 체크하며 빠진 부분을 보완해요.');
+   } else if(isMath){
+     lines.push('① 어떤 개념과 단원을 평가하는지 확인하고 관련 공식·성질을 한 장에 정리해요.');
+     lines.push('② 풀이를 외우기보다 각 단계에서 왜 그 식을 세웠는지 설명하는 연습을 해요.');
+     lines.push('③ 기본 문제를 푼 뒤 숫자나 조건을 바꾼 응용 문제도 풀어 봐요.');
+     lines.push('④ 계산 과정과 단위, 부호, 그래프·도형 표시를 빠뜨리지 않았는지 확인해요.');
+     lines.push('⑤ 틀린 문제는 실수인지 개념 부족인지 구분해 다시 풀고, 풀이 과정을 깔끔하게 정리해요.');
+   } else if(isScience){
+     lines.push('① 탐구 목적과 가설을 먼저 정리하고, 가설을 뒷받침할 과학 개념을 교과서에서 찾아요.');
+     lines.push('② 독립 변인·종속 변인·통제 변인을 구분하고 실험 조건을 공정하게 맞춰요.');
+     lines.push('③ 관찰 결과는 표나 그래프로 정리하고, 예상과 다른 결과도 숨기지 말고 기록해요.');
+     lines.push('④ 결론은 결과를 근거로 작성하고, 오차가 생긴 이유와 개선 방법도 생각해요.');
+     lines.push('⑤ 보고서라면 목적-가설-방법-결과-결론 순서와 사진·자료의 출처를 점검해요.');
+   } else if(isEnglish){
+     lines.push('① 주제와 관련된 핵심 단어·표현을 먼저 정리하고 뜻과 철자를 함께 확인해요.');
+     lines.push('② 문장을 만들 때 주어와 동사, 시제, 어순을 확인하고 너무 긴 문장은 짧게 나눠요.');
+     lines.push('③ 말하기 평가라면 문장을 소리 내어 읽으며 발음과 강세를 연습하고, 키워드만 보고 말해 봐요.');
+     lines.push('④ 쓰기 평가라면 초안을 쓴 뒤 문법·철자·대문자·문장부호를 차례로 확인해요.');
+     lines.push('⑤ 평가 조건에 지정된 문장 수나 필수 표현이 모두 포함됐는지 마지막으로 체크해요.');
+   } else if(isHistory){
+     lines.push('① 사건의 원인-전개-결과를 시간 순서로 정리하고, 사건 사이의 인과관계를 연결해요.');
+     lines.push('② 인물·장소·연도를 핵심어로 묶어 연표나 개념도로 정리해요.');
+     lines.push('③ 단순 암기보다 ‘왜 일어났고 어떤 영향을 주었는지’를 자기 말로 설명해 봐요.');
+     lines.push('④ 자료 해석이 포함된다면 자료의 출처와 관점, 당시의 시대적 배경을 함께 살펴봐요.');
+     lines.push('⑤ 헷갈리는 사건은 비교표로 정리하고 핵심 용어를 정확히 사용하는지 확인해요.');
+   } else {
+     lines.push('① 수행평가 안내문에서 결과물의 형태, 분량, 필수 조건과 평가 기준을 먼저 확인해요.');
+     lines.push('② 해야 할 일을 자료 조사-내용 정리-초안/연습-최종 점검 순서로 나눠요.');
+     lines.push('③ 수업 시간에 배운 개념을 활용하고, 필요한 근거와 예시를 구체적으로 준비해요.');
+     lines.push('④ 중간 결과물을 한 번 점검해 빠진 조건을 보완하고, 마감 직전에 처음부터 시작하지 않도록 나눠 진행해요.');
+     lines.push('⑤ 제출 전 평가 기준을 하나씩 체크하고 파일·이름·형식·제출 위치까지 확인해요.');
+   }
+   if(content) lines.push(`📝 안내된 내용 반영: ${content}`);
+   lines.push(`🗓️ 준비 일정: ${dateText}. 하루 전에는 최종 결과물과 준비물을 미리 확인해요.`);
+   if(deadline) lines.push(`⏰ 마감 확인: ${deadline}`);
+   if(method) lines.push(`📤 제출 방법: ${method}. 제출 후에는 정상적으로 업로드되었는지 확인해요.`);
+ } else if(type==='birthday'){
+   lines.push(`🎂 ${name}을 위한 작은 준비`);
+   lines.push('① 날짜와 축하할 시간을 확인하고, 친구가 부담스럽지 않게 축하할 방법을 생각해요.');
+   lines.push('② 짧더라도 친구의 장점이나 고마웠던 일을 담아 진심 어린 축하 말을 준비해요.');
+   lines.push('③ 카드나 단체 축하를 준비한다면 친구의 취향과 모두가 편하게 참여할 수 있는 방법을 고려해요.');
+ } else if(type==='class'){
+   lines.push(`📌 ${name} 준비 체크`);
+   lines.push('① 날짜·시간·장소를 학급 공지와 다시 대조해요.');
+   lines.push('② 필요한 준비물과 맡은 역할을 확인하고, 빠진 것이 없는지 전날 체크해요.');
+   lines.push('③ 친구들과 함께하는 일정이라면 전달 사항을 미리 공유하고 시작 시간에 늦지 않도록 준비해요.');
+   if(content) lines.push(`📝 세부 내용: ${content}`);
+ } else {
+   lines.push(`📌 ${name} 확인 사항`);
+   lines.push('① 일정의 목적과 해야 할 일을 먼저 파악해요.');
+   lines.push('② 필요한 준비물·장소·담당자·시간을 확인해요.');
+   lines.push('③ 진행 후 완료 여부를 확인하고 필요한 내용을 기록해 둬요.');
+   if(content) lines.push(`📝 참고 내용: ${content}`);
+ }
+ lines.push('✅ 최종 체크: 날짜 · 준비물 · 필수 조건 · 제출/참여 방법을 확인했나요?');
+ $('advice').value = lines.join('\n');
+}
+$('addBtn').onclick=()=>openForm();
+$('makeTip').onclick=makeDetailedTip;
+$('prev').onclick=()=>{shown.setMonth(shown.getMonth()-1);render()};
+$('next').onclick=()=>{shown.setMonth(shown.getMonth()+1);render()};
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-event]');if(b)detail(b.dataset.event);
+ const c=e.target.closest('[data-close]');if(c)$(c.dataset.close).classList.remove('open');
+});
+function submitEvent(e){
+ e.preventDefault();
+ const name=$('eventName').value.trim();
+ const date=$('eventDate').value;
+ if(!name || !date){ alert('일정 이름과 날짜를 입력해 주세요.'); return; }
+ const item={id:editingId||`${Date.now()}_${Math.random().toString(16).slice(2)}`,name,date,type:$('eventType').value,deadline:$('deadline').value.trim(),method:$('method').value.trim(),content:$('content').value.trim(),tip:$('advice').value.trim()};
+ if(editingId){events=events.map(x=>x.id===editingId?item:x)}else events.push(item);
+ save();
+ $('editModal').classList.remove('open');
+ $('eventForm').reset();
+ shown=new Date(date.slice(0,4), Number(date.slice(5,7))-1, 1);
+ render();
+}
+$('eventForm').addEventListener('submit',submitEvent);
+$('eventForm').querySelector('button[type="submit"]').addEventListener('click',e=>{
+  if(e.detail===0) return;
+});
+$('editEvent').onclick=()=>{const e=events.find(x=>x.id===selectedId);$('detailModal').classList.remove('open');openForm(e)};
+$('deleteEvent').onclick=()=>{if(confirm('이 일정을 삭제할까요?')){events=events.filter(x=>x.id!==selectedId);save();$('detailModal').classList.remove('open');render()}};
+render();
+</script>
+</body>
+</html>
